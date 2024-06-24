@@ -1,4 +1,7 @@
 function Disconnect-vCenters {
+
+    # TODO: Add more detailed help
+
     [CmdletBinding()]
     param (
         # List of vCenters to disconnect
@@ -21,6 +24,9 @@ function Disconnect-vCenters {
 }
 
 function Connect-vCenters {
+
+    # TODO: Add more detailed help
+
     [CmdletBinding()]
     param (
         # Collection of vCenters
@@ -93,3 +99,292 @@ function Connect-vCenters {
 
  }
 
+ function Get-VMDetails {
+
+    # TODO: Add more detailed help
+
+    [CmdletBinding()]
+    param (
+        # Input list of VMs
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
+        [Object[]]$vms
+    )
+
+    begin {
+        $vmDetails = @()
+    }
+
+    process {
+        foreach ($vm in $vms) {
+            $result = $vm | Select-Object -Property Name,
+                @{ N="Folder"; E={
+                    if ( $_.Folder.Parent.Type -eq "VM" ) {
+                        "$($_.Folder.Parent.Name)\$($_.Folder.Name)"
+                    } else { ".\$($_.Folder.Name)" }
+                    }
+                },
+                NumCpu,
+                CoresPerSocket,
+                MemoryGB,
+                @{ N="VMwareCluster"  ; E={ $_.VMhost.Parent.Name }},
+                @{ N="vCenter" ; E={ $($_.vmhost.parent.ExtensionData.Client.ServiceUrl) -replace "/sdk", "" }},
+                @{ N="ProvisionedSpaceGB" ; E={ [math]::Round( $_.ProvisionedSpaceGB,  0 ) } },
+                @{ N="UsedSpaceGB" ; E={ [math]::Round( $_.UsedSpaceGB , 0 ) } },
+                @{ N="GuestOSFullName" ; E={ $_.ExtensionData.Guest.OSFullName } },
+                @{ N="GuestPrimaryIP" ; E={ $_.ExtensionData.Guest.IPAddress } },
+                @{ N="GuestToolsStatus" ; E={ $_.ExtensionData.Guest.ToolsStatus } },
+                @{ N="GuestToolsVersion" ; E={ $_.ExtensionData.Guest.ToolsVersion } },
+                @{ N="GuestToolsInstallType" ; E={ $_.ExtensionData.Guest.ToolsInstallType } },
+                @{ N="GuestiD" ; E={ $_.ExtensionData.Guest.GuestiD } },
+                @{ N="GuestHwVersion" ; E={ $_.ExtensionData.Guest.HwVersion } }
+            $vmDetails += $result
+        }
+    }
+
+    end {
+        return $vmDetails
+        }
+}
+
+function Get-VMWSCSIControllers {
+
+    # TODO: Add more detailed help
+
+    [CmdletBinding()]
+    param (
+        # Input list of VMs
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
+        [Object[]]$vms
+    )
+
+    begin {
+        $SCSIControllers = @()
+    }
+
+    process {
+        foreach ( $vm in $vms) {
+            $result = Get-ScsiController -VM $vm | Select-Object -Property @{ N="VM"; e={$_.Parent} },
+                Name,
+                Type,
+                BusSharingMode,
+                UnitNumber,
+                Key  }
+            $SCSIControllers += $result |  Sort-Object -Property VM, Key, Name, UnitNumber
+    }
+
+    end {
+        Return $SCSIControllers
+    }
+
+}
+
+function Get-VMDisksInfo {
+
+    # TODO: Add more detailed help
+
+    # NOTE # [PowerCLI Script to list VMs not specifically set to Thick Eager Zeroed](https://www.thelowercasew.com/powercli-script-to-list-vms-not-specifically-set-to-thick-eager-zeroed)
+    # NOTE # [Useful PowerCLI cmdlets for managing hard disks | TechTarget](https://www.techtarget.com/searchvmware/tip/Useful-PowerCLI-cmdlets-for-managing-hard-disks)
+    # NOTE # [Solved: Re: need to check multiwriter is enabled in VM - Page 2 - VMware Technology Network VMTN](https://communities.vmware.com/t5/VMware-PowerCLI-Discussions/need-to-check-multiwriter-is-enabled-in-VM/m-p/948381)
+
+    [CmdletBinding()]
+    param (
+        # Input list of VMs
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
+        [Object[]]$vms
+    )
+
+    begin {
+        $VMDisksInfo = @()
+    }
+
+    process {
+        foreach ( $vm in $vms) {
+            $vmDisks = Get-HardDisk -VM $vm
+            $result = $vmDisks | Select-Object -Property @{ N='VM'; E={ $_.Parent.Name } },
+                @{ N="Folder"; E={
+                        if ( $_.Parent.Folder.Parent.Type -eq "VM" ) {
+                            "$($_.Parent.Folder.Parent.Name)\$($_.Folder.Name)"
+                        } else {
+                            ".\$($_.Parent.Folder.Name)"
+                        }
+                    }
+                },
+                @{ N="VMwareCluster"  ; E={ $_.Parent.VMhost.Parent.Name }},
+                Name,
+                @{ N='SCSI ID'; E={ "SCSI" + $_.ExtensionData.ControllerKey + ":" + $_.ExtensionData.UnitNumber } },
+                CapacityGB,
+                DiskType,
+                StorageFormat,
+                @{ N='MultiWriter'; E={  $_.ExtensionData.Backing.Sharing  } },
+                Persistence,
+                Filename,
+                @{ N='Key'; E={  $_.ExtensionData.Key  } } |  Sort-Object -Property VM, Key
+            $VMDisksInfo += $result
+            }
+
+    }
+
+    end {
+        Return $VMDisksInfo
+    }
+}
+
+function Get-VMDisksDetailed {
+
+    # TODO: Add more detailed help
+
+    # NOTE # [PowerCLI Script to list VMs not specifically set to Thick Eager Zeroed](https://www.thelowercasew.com/powercli-script-to-list-vms-not-specifically-set-to-thick-eager-zeroed)
+    # NOTE # [Useful PowerCLI cmdlets for managing hard disks | TechTarget](https://www.techtarget.com/searchvmware/tip/Useful-PowerCLI-cmdlets-for-managing-hard-disks)
+    # NOTE # [Solved: Re: need to check multiwriter is enabled in VM - Page 2 - VMware Technology Network VMTN](https://communities.vmware.com/t5/VMware-PowerCLI-Discussions/need-to-check-multiwriter-is-enabled-in-VM/m-p/948381)
+
+    [CmdletBinding()]
+    param (
+        # Input list of VMs
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
+        [Object[]]$vms
+    )
+
+    begin {
+        $VMDisksDetailed = @()
+    }
+
+    process {
+        foreach ($vm in $vms) {
+            $vmDisks = Get-HardDisk -VM $vm
+            $result = $vmDisks | Select-Object -Property @{ N='VM'; E={ $_.Parent.Name } },
+                @{ N="VMDKName" ; Expression={ $_.Name } } ,
+                @{ N='SCSIID'; E={ "SCSI" + $_.ExtensionData.ControllerKey + ":" + $_.ExtensionData.UnitNumber } },
+                CapacityGB,
+                DiskType,
+                StorageFormat,
+                @{ N='MultiWriter'; E={  $_.ExtensionData.Backing.Sharing  } },
+                Persistence,
+                Filename,
+                @{ N='Key'; E={  $_.ExtensionData.Key  } },
+                @{ N="DataStore" ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).Name }},
+                @{ N="DataStoreCapacityGB" ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB }},
+                @{ N="DataStoreUsedGB" ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).FreeSpaceGB }},
+                @{ N="DataStorePercent" ; E = {
+                    [math]::Round(
+                        ( (
+                            $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB - $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).FreeSpaceGB ) / $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB * 100
+                        ) , 1  )
+                    }},
+                @{ N="LUNWWID" ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).ExtensionData.Info.Vmfs.Extent.Diskname }}
+            $VMDisksDetailed += $result
+        }
+    }
+
+    end {
+        Return $VMDisksDetailed
+    }
+}
+
+function Get-VMNICsInfo {
+
+    # TODO: Add more detailed help
+
+    [CmdletBinding()]
+    param (
+        # Input list of VMs
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
+        [Object[]]$vms
+    )
+
+    begin {
+        $vmNICsInfo = @()
+    }
+
+    process {
+        foreach ( $vm in $vms ) {
+            $nics = $vm | Get-NetworkAdapter
+            foreach ($nic in $nics ) {
+                $result = $nic | Select-Object -Property @{ N="VM Name"; E={ $nic.Parent.Name }},
+                    Name,
+                    @{ N="NIC Name"  ; E={ $_.Name }},
+                    ConnectionState,
+                    @{ N="NIC Type"  ; E={ $_.Type }},
+                    @{ N="Connected PortGroup"  ; E={ $_.NetworkName  }},
+                    @{ N="MACAddress"  ; E={ $nic.MacAddress }}
+                $vmNICsInfo += $result
+                    }
+
+        }
+
+    }
+
+    end {
+        Return $vmNICsInfo
+    }
+}
+
+
+function Export-VMDetails {
+
+    # TODO: Add more detailed help
+
+    [CmdletBinding()]
+    param (
+        # Input list of VMs
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
+        [Object[]]$vms,
+        # Output report file full pathname
+        [Parameter(ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
+        [string]
+        $OutputFile,
+        # Show output file
+        [Parameter()]
+        [Switch]
+        $ShowInfo
+    )
+
+    begin {
+        if ( ! $OutputFile ) {
+            $OutputFile =  Read-Host -Prompt 'Provide the full pathname for the output report? '
+        }
+        $moduleImportExcel = Get-Module -Name "ImportExcel"
+        if ( ! $moduleImportExcel ) {
+            Import-Module -Name ImportExcel
+        }
+    }
+
+    process {
+        $VMDetails = Get-VMDetails -vms $vms
+        $VMDisksDetailed = Get-VMDisksDetailed -vms $vms
+        $VMNICsInfo = Get-VMNICsInfo -vms $vms
+
+        if ( Test-Path -Path $OutputFile ) { Remove-Item -Path $OutputFile -Force }
+
+        if ( $VMDetails) {
+            $WorkSheetName = "VM Details"
+            $TableName = "VM_Details"
+            $VMDetails  | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
+        }
+
+        if ( $VMDisksDetailed ) {
+            $WorkSheetName = "VM Disks Detailed"
+            $TableName = "VM_Disks_Detailed"
+            $VMDisksDetailed  | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
+        }
+
+        if ( $vmNICsInfo) {
+            $WorkSheetName = "VM NIC Info"
+            $TableName = "VM_NICS"
+            $vmNICsInfo  | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
+        }
+    }
+
+    end {
+        Write-Host "Results exported into `"$OutputFile`" . "
+        Write-Information "Results exported into `"$OutputFile`" . "
+        switch ($ShowInfo) {
+            $true {
+                if ( $(Test-Path -Path 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE') -eq $true ) {
+                    & 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE' "$OutputFile"
+                }
+
+             }
+            Default {}
+        }
+    }
+}
