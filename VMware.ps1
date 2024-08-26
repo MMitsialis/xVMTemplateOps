@@ -60,12 +60,14 @@ function Connect-vCenters {
         } elseif ( ! $vCenterList -and $global:vCenterList ) {
             $vCenterList = $global:vCenterList
         }
+        $vcConnections = @()
     }
 
     process {
         foreach ( $vCenter in $vCenterList) {
-            $vcConnection = Connect-VIServer -Server $vCenter -Credential $MyAdminCredential
 
+            $vcConnection = Connect-VIServer -Server $vCenter -Credential $MyAdminCredential
+            $vcConnections += $vcConnection
         }
     }
 
@@ -75,25 +77,25 @@ function Connect-vCenters {
         $DebugPreference = 'SilentlyContinue'
         $vcNotConnected = $vCenterList | Where-Object { $_ -inotin $global:DefaultVIServers.Name }
         $vcNotConnected = $vcNotConnected | Sort-Object
+        $vcNotConnectedList = ""
+        foreach ($ncvc in $vcNotConnected) {
+            $vcNotConnectedList += "$ncvc.Name; `n"
+        }
         $vcConnected = $global:DefaultVIServers | Sort-Object -Property Name | Select-Object -Property Name, Version, User
         if ($ShowInfo) {
             Write-Host "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
+            Write-Host "$($vcConnections.Count) VC's connected"
             Write-Information "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
-            if ( $vcNotConnected -gt 0 ) {
-                Write-Host "Not connected vCenters are: `n "
-                $vcNotConnected
-                Write-Information "Not connected vCenters are: " $vcNotConnected
-            }
             Write-Host "Connected vCenters are: "
             $vcConnected
             Write-Information "Connected vCenters are: " $vcConnected
+            if ( $vcNotConnected -gt 0 ) {
+                Write-Warning "Not connected vCenters are: `n$vcNotConnectedList"
+            }
         }
         if ($ShowInfo -eq $false -and $($vcNotConnected.Count ) -gt 0 ) {
-            Write-Host "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
-            Write-Information "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
-            Write-Host "Not connected vCenters are: `n"
-            $vcNotConnected
-            Write-Information "Not connected vCenters are: " $vcNotConnected
+            Write-Warning -Message "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
+            Write-Warning "Not connected vCenters are: `n$vcNotConnectedList"
         }
     }
 
@@ -125,11 +127,11 @@ function Connect-vCenters {
                 },
                 NumCpu,
                 CoresPerSocket,
-                MemoryGB,
+                @{ N="RAMGiB"  ; E={ $_.MemoryGB }},
                 @{ N="VMwareCluster"  ; E={ $_.VMhost.Parent.Name }},
                 @{ N="vCenter" ; E={ $($_.vmhost.parent.ExtensionData.Client.ServiceUrl) -replace "/sdk", "" }},
-                @{ N="ProvisionedSpaceGB" ; E={ [math]::Round( $_.ProvisionedSpaceGB,  0 ) } },
-                @{ N="UsedSpaceGB" ; E={ [math]::Round( $_.UsedSpaceGB , 0 ) } },
+                @{ N="ProvisionedSpaceGiB" ; E={ [math]::Round( $_.ProvisionedSpaceGB,  0 ) } },
+                @{ N="UsedSpaceGiB" ; E={ [math]::Round( $_.UsedSpaceGB , 0 ) } },
                 @{ N="GuestOSFullName" ; E={ $_.ExtensionData.Guest.OSFullName } },
                 @{ N="GuestPrimaryIP" ; E={ $_.ExtensionData.Guest.IPAddress } },
                 @{ N="GuestToolsStatus" ; E={ $_.ExtensionData.Guest.ToolsStatus } },
@@ -212,7 +214,7 @@ function Get-VMDisksInfo {
                 @{ N="VMwareCluster"  ; E={ $_.Parent.VMhost.Parent.Name }},
                 Name,
                 @{ N='SCSI ID'; E={ "SCSI" + $_.ExtensionData.ControllerKey + ":" + $_.ExtensionData.UnitNumber } },
-                CapacityGB,
+                @{ N='CapacityGiB'; E={ $_.CapacityGB } },
                 DiskType,
                 StorageFormat,
                 @{ N='MultiWriter'; E={  $_.ExtensionData.Backing.Sharing  } },
@@ -254,23 +256,33 @@ function Get-VMDisksDetailed {
             $result = $vmDisks | Select-Object -Property @{ N='VM'; E={ $_.Parent.Name } },
                 @{ N="VMDKName" ; Expression={ $_.Name } } ,
                 @{ N='SCSIID'; E={ "SCSI" + $_.ExtensionData.ControllerKey + ":" + $_.ExtensionData.UnitNumber } },
-                CapacityGB,
+                @{ N='CapacityGiB'; E={ $_.CapacityGB } },
                 DiskType,
                 StorageFormat,
                 @{ N='MultiWriter'; E={  $_.ExtensionData.Backing.Sharing  } },
                 Persistence,
                 Filename,
                 @{ N='Key'; E={  $_.ExtensionData.Key  } },
-                @{ N="DataStore" ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).Name }},
-                @{ N="DataStoreCapacityGB" ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB }},
-                @{ N="DataStoreUsedGB" ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).FreeSpaceGB }},
-                @{ N="DataStorePercent" ; E = {
+                @{ N="DataStore" ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).Name } },
+                @{ N="DataStoreCapacityGiB" ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB } },
+                @{ N="DataStoreFreeGiB" ; E = {
+                    [math]::round($(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).FreeSpaceGB , 2)
+                    }
+                },
+                @{ N="DataStoreAllocation" ; E = {
                     [math]::Round(
-                        ( (
-                            $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB - $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).FreeSpaceGB ) / $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB * 100
-                        ) , 1  )
-                    }},
-                @{ N="LUNWWID" ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).ExtensionData.Info.Vmfs.Extent.Diskname }}
+                        ( ( $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB - `
+                                $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).FreeSpaceGB
+                                ) `
+                            / ( $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB ) `
+                            * 100
+                            ) , 2  )
+                    }
+                },
+                @{ N="LUNWWID" ; E = {
+                    $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).ExtensionData.Info.Vmfs.Extent.Diskname
+                    }
+                }
             $VMDisksDetailed += $result
         }
     }
