@@ -37,11 +37,10 @@ function Connect-vCenters {
         [Parameter(ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true)]
         [pscredential]
         $MyAdminCredential,
-        # Show the connected vCenters
-        [Parameter(Mandatory = $false)]
+        # Run quietely, or Show the connected vCenters and progress
+        [Parameter(Mandatory=$false, ValueFromPipeline=$true,ValueFromPipelineByPropertyName=$true)]
         [switch]
-        $ShowInfo
-
+        $runQuiet=$false
     )
 
     begin {
@@ -65,6 +64,16 @@ function Connect-vCenters {
 
     process {
         foreach ( $vCenter in $vCenterList) {
+            switch ($runQuiet) {
+                $true {  }
+                Default {
+                    $progressParameters = @{
+                        activity = "Connect to: $vCenter"
+                        percentComplete = $( $($vCenterList.IndexOf($vCenter) + 1 )  / $($vCenterList.Count) * 100 )
+                    }
+                    Write-Progress @progressParameters
+                }
+            }
 
             $vcConnection = Connect-VIServer -Server $vCenter -Credential $MyAdminCredential
             $vcConnections += $vcConnection
@@ -82,20 +91,24 @@ function Connect-vCenters {
             $vcNotConnectedList += "$ncvc.Name; `n"
         }
         $vcConnected = $global:DefaultVIServers | Sort-Object -Property Name | Select-Object -Property Name, Version, User
-        if ($ShowInfo) {
-            Write-Host "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
-            Write-Host "$($vcConnections.Count) VC's connected"
-            Write-Information "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
-            Write-Host "Connected vCenters are: "
-            $vcConnected
-            Write-Information "Connected vCenters are: " $vcConnected
-            if ( $vcNotConnected -gt 0 ) {
-                Write-Warning "Not connected vCenters are: `n$vcNotConnectedList"
+        switch ($runQuiet) {
+            $true {
+                if ($($vcNotConnected.Count ) -gt 0 ) {
+                    Write-Warning -Message "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
+                    Write-Warning "Not connected vCenters are: `n$vcNotConnectedList"
+                }
+             }
+            Default {
+                Write-Host "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
+                Write-Host "$($vcConnections.Count) VC's connected"
+                Write-Information "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
+                Write-Host "Connected vCenters are: "
+                $vcConnected
+                Write-Information "Connected vCenters are: " $vcConnected
+                if ( $vcNotConnected -gt 0 ) {
+                    Write-Warning "Not connected vCenters are: `n$vcNotConnectedList"
+                }
             }
-        }
-        if ($ShowInfo -eq $false -and $($vcNotConnected.Count ) -gt 0 ) {
-            Write-Warning -Message "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
-            Write-Warning "Not connected vCenters are: `n$vcNotConnectedList"
         }
     }
 
@@ -109,7 +122,11 @@ function Connect-vCenters {
     param (
         # Input list of VMs
         [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
-        [Object[]]$vms
+        [Object[]]$vms,
+        # Run quietely
+        [Parameter(Mandatory=$false, ValueFromPipeline=$true,ValueFromPipelineByPropertyName=$true)]
+        [switch]
+        $runQuiet=$false
     )
 
     begin {
@@ -117,7 +134,23 @@ function Connect-vCenters {
     }
 
     process {
+
+
+
         foreach ($vm in $vms) {
+            switch ($runQuiet) {
+                $true {  }
+                Default {
+                    $progressParameters = @{
+                        activity = "Getting VM Details for : $vm"
+                        percentComplete = $( $($vms.IndexOf($vm) + 1 )  / $($vms.Count) * 100 )
+                    }
+                    Write-Progress @progressParameters
+                }
+            }
+
+
+
             $result = $vm | Select-Object -Property Name,
                 @{ N="Folder"; E={
                     if ( $_.Folder.Parent.Type -eq "VM" ) {
@@ -156,7 +189,11 @@ function Get-VMWSCSIControllers {
     param (
         # Input list of VMs
         [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
-        [Object[]]$vms
+        [Object[]]$vms,
+        # Run quietely
+        [Parameter(Mandatory=$false, ValueFromPipeline=$true,ValueFromPipelineByPropertyName=$true)]
+        [switch]
+        $runQuiet=$false
     )
 
     begin {
@@ -165,6 +202,18 @@ function Get-VMWSCSIControllers {
 
     process {
         foreach ( $vm in $vms) {
+
+            switch ($runQuiet) {
+                $true {  }
+                Default {
+                    $progressParameters = @{
+                        activity = "Get SCSI Controllers for: $vm"
+                        percentComplete = $( $($vms.IndexOf($vm) + 1 )  / $($vms.Count) * 100 )
+                    }
+                    Write-Progress @progressParameters
+                }
+            }
+
             $result = Get-ScsiController -VM $vm | Select-Object -Property @{ N="VM"; e={$_.Parent} },
                 Name,
                 Type,
@@ -192,7 +241,11 @@ function Get-VMDisksInfo {
     param (
         # Input list of VMs
         [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
-        [Object[]]$vms
+        [Object[]]$vms,
+        # Run quietely
+        [Parameter(Mandatory=$false, ValueFromPipeline=$true,ValueFromPipelineByPropertyName=$true)]
+        [switch]
+        $runQuiet=$false
     )
 
     begin {
@@ -201,6 +254,17 @@ function Get-VMDisksInfo {
 
     process {
         foreach ( $vm in $vms) {
+            switch ($runQuiet) {
+                $true {  }
+                Default {
+                    $progressParameters = @{
+                        activity = "Get VM Disks for : $vm"
+                        percentComplete = $( $($vms.IndexOf($vm) + 1 )  / $($vms.Count) * 100 )
+                    }
+                    Write-Progress @progressParameters
+                }
+            }
+
             $vmDisks = Get-HardDisk -VM $vm
             $result = $vmDisks | Select-Object -Property @{ N='VM'; E={ $_.Parent.Name } },
                 @{ N="Folder"; E={
@@ -243,7 +307,11 @@ function Get-VMDisksDetailed {
     param (
         # Input list of VMs
         [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
-        [Object[]]$vms
+        [Object[]]$vms,
+        # Run quietely
+        [Parameter(Mandatory=$false, ValueFromPipeline=$true,ValueFromPipelineByPropertyName=$true)]
+        [switch]
+        $runQuiet=$false
     )
 
     begin {
@@ -252,6 +320,21 @@ function Get-VMDisksDetailed {
 
     process {
         foreach ($vm in $vms) {
+            switch ($runQuiet) {
+                $true {  }
+                Default {
+                    $progressParameters = @{
+                        activity = "Get detailed VM Disks for : $vm"
+                        percentComplete = $( $($vms.IndexOf($vm) + 1 )  / $($vms.Count) * 100 )
+                    }
+                    Write-Progress @progressParameters
+                }
+
+
+            }
+
+
+
             $vmDisks = Get-HardDisk -VM $vm
             $result = $vmDisks | Select-Object -Property @{ N='VM'; E={ $_.Parent.Name } },
                 @{ N="VMDKName" ; Expression={ $_.Name } } ,
@@ -300,7 +383,11 @@ function Get-VMNICsInfo {
     param (
         # Input list of VMs
         [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
-        [Object[]]$vms
+        [Object[]]$vms,
+        # Run quietely
+        [Parameter(Mandatory=$false, ValueFromPipeline=$true,ValueFromPipelineByPropertyName=$true)]
+        [switch]
+        $runQuiet=$false
     )
 
     begin {
@@ -309,6 +396,16 @@ function Get-VMNICsInfo {
 
     process {
         foreach ( $vm in $vms ) {
+            switch ($runQuiet) {
+                $true {  }
+                Default {
+                    $progressParameters = @{
+                        activity = "Get VM NICs for: $vm"
+                        percentComplete = $( $($vms.IndexOf($vm) + 1 )  / $($vms.Count) * 100 )
+                    }
+                    Write-Progress @progressParameters
+                }
+            }
             $nics = $vm | Get-NetworkAdapter
             foreach ($nic in $nics ) {
                 $result = $nic | Select-Object -Property @{ N="VM Name"; E={ $nic.Parent.Name }},
@@ -361,6 +458,7 @@ function Export-VMDetails {
     }
 
     process {
+
         $VMDetails = Get-VMDetails -vms $vms
         $VMDisksDetailed = Get-VMDisksDetailed -vms $vms
         $VMNICsInfo = Get-VMNICsInfo -vms $vms
