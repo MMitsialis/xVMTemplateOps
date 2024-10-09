@@ -152,6 +152,7 @@ function Connect-vCenters {
 
 
             $result = $vm | Select-Object -Property Name,
+                PowerState,
                 @{ N="Folder"; E={
                     if ( $_.Folder.Parent.Type -eq "VM" ) {
                         "$($_.Folder.Parent.Name)\$($_.Folder.Name)"
@@ -166,6 +167,7 @@ function Connect-vCenters {
                 @{ N="ProvisionedSpaceGiB" ; E={ [math]::Round( $_.ProvisionedSpaceGB,  0 ) } },
                 @{ N="UsedSpaceGiB" ; E={ [math]::Round( $_.UsedSpaceGB , 0 ) } },
                 @{ N="GuestOSFullName" ; E={ $_.ExtensionData.Guest.OSFullName } },
+                @{ N="HostName" ; E= { $_.Guest.ExtensionData.HostName } },
                 @{ N="GuestPrimaryIP" ; E={ $_.ExtensionData.Guest.IPAddress } },
                 @{ N="GuestToolsStatus" ; E={ $_.ExtensionData.Guest.ToolsStatus } },
                 @{ N="GuestToolsVersion" ; E={ $_.ExtensionData.Guest.ToolsVersion } },
