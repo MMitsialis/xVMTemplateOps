@@ -268,7 +268,7 @@ function Get-VMDisksInfo {
             }
 
             $vmDisks = Get-HardDisk -VM $vm
-            $result = $vmDisks | Select-Object -Property @{ N='VM'; E={ $_.Parent.Name } },
+            $result = $vmDisks | Select-Object -Property @{ N='VM'; E={ ( Get-VM -ID $_.ParentID ).Name  } },
                 @{ N="Folder"; E={
                         if ( $_.Parent.Folder.Parent.Type -eq "VM" ) {
                             "$($_.Parent.Folder.Parent.Name)\$($_.Folder.Name)"
@@ -410,7 +410,7 @@ function Get-VMNICsInfo {
             }
             $nics = $vm | Get-NetworkAdapter
             foreach ($nic in $nics ) {
-                $result = $nic | Select-Object -Property @{ N="VM Name"; E={ $nic.Parent.Name }},
+                $result = $nic | Select-Object -Property @{ N="VM Name"; E={ ( Get-VM -ID $nic.ParentID ).Name }},
                     Name,
                     @{ N="NIC Name"  ; E={ $_.Name }},
                     ConnectionState,
