@@ -15,7 +15,7 @@ function Disconnect-vCenters {
     }
 
     process {
-            Disconnect-VIServer -Confirm:$false -Server *
+        Disconnect-VIServer -Confirm:$false -Server *
     }
 
     end {
@@ -38,9 +38,9 @@ function Connect-vCenters {
         [pscredential]
         $MyAdminCredential,
         # Run quietely, or Show the connected vCenters and progress
-        [Parameter(Mandatory=$false, ValueFromPipeline=$true,ValueFromPipelineByPropertyName=$true)]
+        [Parameter(Mandatory = $false, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true)]
         [switch]
-        $runQuiet=$false
+        $runQuiet = $false
     )
 
     begin {
@@ -68,8 +68,8 @@ function Connect-vCenters {
                 $true {  }
                 Default {
                     $progressParameters = @{
-                        activity = "Connect to: $vCenter"
-                        percentComplete = $( $($vCenterList.IndexOf($vCenter) + 1 )  / $($vCenterList.Count) * 100 )
+                        activity        = "Connect to: $vCenter"
+                        percentComplete = $( $($vCenterList.IndexOf($vCenter) + 1 ) / $($vCenterList.Count) * 100 )
                     }
                     Write-Progress @progressParameters
                 }
@@ -86,7 +86,7 @@ function Connect-vCenters {
         $DebugPreference = 'SilentlyContinue'
         $vcNotConnected = $vCenterList | Where-Object { $_ -inotin $global:DefaultVIServers.Name }
         $vcNotConnected = $vcNotConnected | Sort-Object
-        $vcNotConnectedList = ""
+        $vcNotConnectedList = ''
         foreach ($ncvc in $vcNotConnected) {
             $vcNotConnectedList += "$ncvc.Name; `n"
         }
@@ -97,14 +97,14 @@ function Connect-vCenters {
                     Write-Warning -Message "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
                     Write-Warning "Not connected vCenters are: `n$vcNotConnectedList"
                 }
-             }
+            }
             Default {
                 Write-Host "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
                 Write-Host "$($vcConnections.Count) VC's connected"
                 Write-Information "$($global:DefaultVIServers.Count) of $($vCenterList.Count) connected"
-                Write-Host "Connected vCenters are: "
+                Write-Host 'Connected vCenters are: '
                 $vcConnected
-                Write-Information "Connected vCenters are: " $vcConnected
+                Write-Information 'Connected vCenters are: ' $vcConnected
                 if ( $vcNotConnected -gt 0 ) {
                     Write-Warning "Not connected vCenters are: `n$vcNotConnectedList"
                 }
@@ -112,9 +112,9 @@ function Connect-vCenters {
         }
     }
 
- }
+}
 
- function Get-VMDetails {
+function Get-VMDetails {
 
     # TODO: Add more detailed help
 
@@ -124,9 +124,9 @@ function Connect-vCenters {
         [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
         [Object[]]$vms,
         # Run quietely
-        [Parameter(Mandatory=$false, ValueFromPipeline=$true,ValueFromPipelineByPropertyName=$true)]
+        [Parameter(Mandatory = $false, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true)]
         [switch]
-        $runQuiet=$false
+        $runQuiet = $false
     )
 
     begin {
@@ -142,8 +142,8 @@ function Connect-vCenters {
                 $true {  }
                 Default {
                     $progressParameters = @{
-                        activity = "Getting VM Details for : $vm"
-                        percentComplete = $( $($vms.IndexOf($vm) + 1 )  / $($vms.Count) * 100 )
+                        activity        = "Getting VM Details for : $vm"
+                        percentComplete = $( $($vms.IndexOf($vm) + 1 ) / $($vms.Count) * 100 )
                     }
                     Write-Progress @progressParameters
                 }
@@ -152,35 +152,35 @@ function Connect-vCenters {
 
 
             $result = $vm | Select-Object -Property Name,
-                PowerState,
-                @{ N="Folder"; E={
-                    if ( $_.Folder.Parent.Type -eq "VM" ) {
+            PowerState,
+            @{ N = 'Folder'; E = {
+                    if ( $_.Folder.Parent.Type -eq 'VM' ) {
                         "$($_.Folder.Parent.Name)\$($_.Folder.Name)"
                     } else { ".\$($_.Folder.Name)" }
-                    }
-                },
-                NumCpu,
-                CoresPerSocket,
-                @{ N="RAMGiB"  ; E={ $_.MemoryGB }},
-                @{ N="VMwareCluster"  ; E={ $_.VMhost.Parent.Name }},
-                @{ N="vCenter" ; E={ $($_.vmhost.parent.ExtensionData.Client.ServiceUrl) -replace "/sdk", "" }},
-                @{ N="ProvisionedSpaceGiB" ; E={ [math]::Round( $_.ProvisionedSpaceGB,  0 ) } },
-                @{ N="UsedSpaceGiB" ; E={ [math]::Round( $_.UsedSpaceGB , 0 ) } },
-                @{ N="GuestOSFullName" ; E={ $_.ExtensionData.Guest.OSFullName } },
-                @{ N="HostName" ; E= { $_.Guest.ExtensionData.HostName } },
-                @{ N="GuestPrimaryIP" ; E={ $_.ExtensionData.Guest.IPAddress } },
-                @{ N="GuestToolsStatus" ; E={ $_.ExtensionData.Guest.ToolsStatus } },
-                @{ N="GuestToolsVersion" ; E={ $_.ExtensionData.Guest.ToolsVersion } },
-                @{ N="GuestToolsInstallType" ; E={ $_.ExtensionData.Guest.ToolsInstallType } },
-                @{ N="GuestiD" ; E={ $_.ExtensionData.Guest.GuestiD } },
-                @{ N="GuestHwVersion" ; E={ $_.ExtensionData.Guest.HwVersion } }
+                }
+            },
+            NumCpu,
+            CoresPerSocket,
+            @{ N = 'RAMGiB'  ; E = { $_.MemoryGB } },
+            @{ N = 'VMwareCluster'  ; E = { $_.VMhost.Parent.Name } },
+            @{ N = 'vCenter' ; E = { $($_.vmhost.parent.ExtensionData.Client.ServiceUrl) -replace '/sdk', '' } },
+            @{ N = 'ProvisionedSpaceGiB' ; E = { [math]::Round( $_.ProvisionedSpaceGB, 0 ) } },
+            @{ N = 'UsedSpaceGiB' ; E = { [math]::Round( $_.UsedSpaceGB , 0 ) } },
+            @{ N = 'GuestOSFullName' ; E = { $_.ExtensionData.Guest.OSFullName } },
+            @{ N = 'HostName' ; E = { $_.Guest.ExtensionData.HostName } },
+            @{ N = 'GuestPrimaryIP' ; E = { $_.ExtensionData.Guest.IPAddress } },
+            @{ N = 'GuestToolsStatus' ; E = { $_.ExtensionData.Guest.ToolsStatus } },
+            @{ N = 'GuestToolsVersion' ; E = { $_.ExtensionData.Guest.ToolsVersion } },
+            @{ N = 'GuestToolsInstallType' ; E = { $_.ExtensionData.Guest.ToolsInstallType } },
+            @{ N = 'GuestiD' ; E = { $_.ExtensionData.Guest.GuestiD } },
+            @{ N = 'GuestHwVersion' ; E = { $_.ExtensionData.Guest.HwVersion } }
             $vmDetails += $result
         }
     }
 
     end {
         return $vmDetails
-        }
+    }
 }
 
 function Get-VMWSCSIControllers {
@@ -193,9 +193,9 @@ function Get-VMWSCSIControllers {
         [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
         [Object[]]$vms,
         # Run quietely
-        [Parameter(Mandatory=$false, ValueFromPipeline=$true,ValueFromPipelineByPropertyName=$true)]
+        [Parameter(Mandatory = $false, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true)]
         [switch]
-        $runQuiet=$false
+        $runQuiet = $false
     )
 
     begin {
@@ -209,20 +209,21 @@ function Get-VMWSCSIControllers {
                 $true {  }
                 Default {
                     $progressParameters = @{
-                        activity = "Get SCSI Controllers for: $vm"
-                        percentComplete = $( $($vms.IndexOf($vm) + 1 )  / $($vms.Count) * 100 )
+                        activity        = "Get SCSI Controllers for: $vm"
+                        percentComplete = $( $($vms.IndexOf($vm) + 1 ) / $($vms.Count) * 100 )
                     }
                     Write-Progress @progressParameters
                 }
             }
 
-            $result = Get-ScsiController -VM $vm | Select-Object -Property @{ N="VM"; e={$_.Parent} },
-                Name,
-                Type,
-                BusSharingMode,
-                UnitNumber,
-                Key  }
-            $SCSIControllers += $result |  Sort-Object -Property VM, Key, Name, UnitNumber
+            $result = Get-ScsiController -VM $vm | Select-Object -Property @{ N = 'VM'; e = { $_.Parent } },
+            Name,
+            Type,
+            BusSharingMode,
+            UnitNumber,
+            Key
+        }
+        $SCSIControllers += $result | Sort-Object -Property VM, Key, Name, UnitNumber
     }
 
     end {
@@ -245,9 +246,9 @@ function Get-VMDisksInfo {
         [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
         [Object[]]$vms,
         # Run quietely
-        [Parameter(Mandatory=$false, ValueFromPipeline=$true,ValueFromPipelineByPropertyName=$true)]
+        [Parameter(Mandatory = $false, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true)]
         [switch]
-        $runQuiet=$false
+        $runQuiet = $false
     )
 
     begin {
@@ -260,35 +261,35 @@ function Get-VMDisksInfo {
                 $true {  }
                 Default {
                     $progressParameters = @{
-                        activity = "Get VM Disks for : $vm"
-                        percentComplete = $( $($vms.IndexOf($vm) + 1 )  / $($vms.Count) * 100 )
+                        activity        = "Get VM Disks for : $vm"
+                        percentComplete = $( $($vms.IndexOf($vm) + 1 ) / $($vms.Count) * 100 )
                     }
                     Write-Progress @progressParameters
                 }
             }
 
             $vmDisks = Get-HardDisk -VM $vm
-            $result = $vmDisks | Select-Object -Property @{ N='VM'; E={ ( Get-VM -ID $_.ParentID ).Name  } },
-                @{ N="Folder"; E={
-                        if ( $_.Parent.Folder.Parent.Type -eq "VM" ) {
-                            "$($_.Parent.Folder.Parent.Name)\$($_.Folder.Name)"
-                        } else {
-                            ".\$($_.Parent.Folder.Name)"
-                        }
+            $result = $vmDisks | Select-Object -Property @{ N = 'VM'; E = { ( Get-VM -Id $_.ParentID ).Name } },
+            @{ N = 'Folder'; E = {
+                    if ( $_.Parent.Folder.Parent.Type -eq 'VM' ) {
+                        "$($_.Parent.Folder.Parent.Name)\$($_.Folder.Name)"
+                    } else {
+                        ".\$($_.Parent.Folder.Name)"
                     }
-                },
-                @{ N="VMwareCluster"  ; E={ $_.Parent.VMhost.Parent.Name }},
-                Name,
-                @{ N='SCSI ID'; E={ "SCSI" + $_.ExtensionData.ControllerKey + ":" + $_.ExtensionData.UnitNumber } },
-                @{ N='CapacityGiB'; E={ $_.CapacityGB } },
-                DiskType,
-                StorageFormat,
-                @{ N='MultiWriter'; E={  $_.ExtensionData.Backing.Sharing  } },
-                Persistence,
-                Filename,
-                @{ N='Key'; E={  $_.ExtensionData.Key  } } |  Sort-Object -Property VM, Key
+                }
+            },
+            @{ N = 'VMwareCluster'  ; E = { $_.Parent.VMhost.Parent.Name } },
+            Name,
+            @{ N = 'SCSI ID'; E = { 'SCSI' + $_.ExtensionData.ControllerKey + ':' + $_.ExtensionData.UnitNumber } },
+            @{ N = 'CapacityGiB'; E = { $_.CapacityGB } },
+            DiskType,
+            StorageFormat,
+            @{ N = 'MultiWriter'; E = { $_.ExtensionData.Backing.Sharing } },
+            Persistence,
+            Filename,
+            @{ N = 'Key'; E = { $_.ExtensionData.Key } } | Sort-Object -Property VM, Key
             $VMDisksInfo += $result
-            }
+        }
 
     }
 
@@ -311,9 +312,9 @@ function Get-VMDisksDetailed {
         [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
         [Object[]]$vms,
         # Run quietely
-        [Parameter(Mandatory=$false, ValueFromPipeline=$true,ValueFromPipelineByPropertyName=$true)]
+        [Parameter(Mandatory = $false, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true)]
         [switch]
-        $runQuiet=$false
+        $runQuiet = $false
     )
 
     begin {
@@ -326,8 +327,8 @@ function Get-VMDisksDetailed {
                 $true {  }
                 Default {
                     $progressParameters = @{
-                        activity = "Get detailed VM Disks for : $vm"
-                        percentComplete = $( $($vms.IndexOf($vm) + 1 )  / $($vms.Count) * 100 )
+                        activity        = "Get detailed VM Disks for : $vm"
+                        percentComplete = $( $($vms.IndexOf($vm) + 1 ) / $($vms.Count) * 100 )
                     }
                     Write-Progress @progressParameters
                 }
@@ -338,36 +339,36 @@ function Get-VMDisksDetailed {
 
 
             $vmDisks = Get-HardDisk -VM $vm
-            $result = $vmDisks | Select-Object -Property @{ N='VM'; E={ $_.Parent.Name } },
-                @{ N="VMDKName" ; Expression={ $_.Name } } ,
-                @{ N='SCSIID'; E={ "SCSI" + $_.ExtensionData.ControllerKey + ":" + $_.ExtensionData.UnitNumber } },
-                @{ N='CapacityGiB'; E={ $_.CapacityGB } },
-                DiskType,
-                StorageFormat,
-                @{ N='MultiWriter'; E={  $_.ExtensionData.Backing.Sharing  } },
-                Persistence,
-                Filename,
-                @{ N='Key'; E={  $_.ExtensionData.Key  } },
-                @{ N="DataStore" ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).Name } },
-                @{ N="DataStoreCapacityGiB" ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB } },
-                @{ N="DataStoreFreeGiB" ; E = {
+            $result = $vmDisks | Select-Object -Property @{ N = 'VM'; E = { $_.Parent.Name } },
+            @{ N = 'VMDKName' ; Expression = { $_.Name } } ,
+            @{ N = 'SCSIID'; E = { 'SCSI' + $_.ExtensionData.ControllerKey + ':' + $_.ExtensionData.UnitNumber } },
+            @{ N = 'CapacityGiB'; E = { $_.CapacityGB } },
+            DiskType,
+            StorageFormat,
+            @{ N = 'MultiWriter'; E = { $_.ExtensionData.Backing.Sharing } },
+            Persistence,
+            Filename,
+            @{ N = 'Key'; E = { $_.ExtensionData.Key } },
+            @{ N = 'DataStore' ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).Name } },
+            @{ N = 'DataStoreCapacityGiB' ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB } },
+            @{ N = 'DataStoreFreeGiB' ; E = {
                     [math]::round($(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).FreeSpaceGB , 2)
-                    }
-                },
-                @{ N="DataStoreAllocation" ; E = {
+                }
+            },
+            @{ N = 'DataStoreAllocation' ; E = {
                     [math]::Round(
                         ( ( $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB - `
-                                $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).FreeSpaceGB
-                                ) `
+                            $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).FreeSpaceGB
+                        ) `
                             / ( $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB ) `
                             * 100
                             ) , 2  )
-                    }
-                },
-                @{ N="LUNWWID" ; E = {
-                    $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).ExtensionData.Info.Vmfs.Extent.Diskname
-                    }
                 }
+            },
+            @{ N = 'LUNWWID' ; E = {
+                    $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).ExtensionData.Info.Vmfs.Extent.Diskname
+                }
+            }
             $VMDisksDetailed += $result
         }
     }
@@ -387,9 +388,9 @@ function Get-VMNICsInfo {
         [Parameter(Mandatory = $true, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
         [Object[]]$vms,
         # Run quietely
-        [Parameter(Mandatory=$false, ValueFromPipeline=$true,ValueFromPipelineByPropertyName=$true)]
+        [Parameter(Mandatory = $false, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true)]
         [switch]
-        $runQuiet=$false
+        $runQuiet = $false
     )
 
     begin {
@@ -402,23 +403,23 @@ function Get-VMNICsInfo {
                 $true {  }
                 Default {
                     $progressParameters = @{
-                        activity = "Get VM NICs for: $vm"
-                        percentComplete = $( $($vms.IndexOf($vm) + 1 )  / $($vms.Count) * 100 )
+                        activity        = "Get VM NICs for: $vm"
+                        percentComplete = $( $($vms.IndexOf($vm) + 1 ) / $($vms.Count) * 100 )
                     }
                     Write-Progress @progressParameters
                 }
             }
             $nics = $vm | Get-NetworkAdapter
             foreach ($nic in $nics ) {
-                $result = $nic | Select-Object -Property @{ N="VM Name"; E={ ( Get-VM -ID $nic.ParentID ).Name }},
-                    Name,
-                    @{ N="NIC Name"  ; E={ $_.Name }},
-                    ConnectionState,
-                    @{ N="NIC Type"  ; E={ $_.Type }},
-                    @{ N="Connected PortGroup"  ; E={ $_.NetworkName  }},
-                    @{ N="MACAddress"  ; E={ $nic.MacAddress }}
+                $result = $nic | Select-Object -Property @{ N = 'VM Name'; E = { ( Get-VM -Id $nic.ParentID ).Name } },
+                Name,
+                @{ N = 'NIC Name'  ; E = { $_.Name } },
+                ConnectionState,
+                @{ N = 'NIC Type'  ; E = { $_.Type } },
+                @{ N = 'Connected PortGroup'  ; E = { $_.NetworkName } },
+                @{ N = 'MACAddress'  ; E = { $nic.MacAddress } }
                 $vmNICsInfo += $result
-                    }
+            }
 
         }
 
@@ -441,19 +442,17 @@ function Export-VMDetails {
         [Object[]]$vms,
         # Output report file full pathname
         [Parameter(ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true )]
-        [string]
-        $OutputFile,
+        [string]$OutputFile,
         # Show output file
         [Parameter()]
-        [Switch]
-        $ShowInfo
+        [Switch]$ShowInfo
     )
 
     begin {
         if ( ! $OutputFile ) {
-            $OutputFile =  Read-Host -Prompt 'Provide the full pathname for the output report? '
+            $OutputFile = Read-Host -Prompt 'Provide the full pathname for the output report? '
         }
-        $moduleImportExcel = Get-Module -Name "ImportExcel"
+        $moduleImportExcel = Get-Module -Name 'ImportExcel'
         if ( ! $moduleImportExcel ) {
             Import-Module -Name ImportExcel
         }
@@ -468,21 +467,21 @@ function Export-VMDetails {
         if ( Test-Path -Path $OutputFile ) { Remove-Item -Path $OutputFile -Force }
 
         if ( $VMDetails) {
-            $WorkSheetName = "VM Details"
-            $TableName = "VM_Details"
-            $VMDetails  | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
+            $WorkSheetName = 'VM Details'
+            $TableName = 'VM_Details'
+            $VMDetails | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
         }
 
         if ( $VMDisksDetailed ) {
-            $WorkSheetName = "VM Disks Detailed"
-            $TableName = "VM_Disks_Detailed"
-            $VMDisksDetailed  | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
+            $WorkSheetName = 'VM Disks Detailed'
+            $TableName = 'VM_Disks_Detailed'
+            $VMDisksDetailed | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
         }
 
         if ( $vmNICsInfo) {
-            $WorkSheetName = "VM NIC Info"
-            $TableName = "VM_NICS"
-            $vmNICsInfo  | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
+            $WorkSheetName = 'VM NIC Info'
+            $TableName = 'VM_NICS'
+            $vmNICsInfo | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
         }
     }
 
@@ -495,8 +494,82 @@ function Export-VMDetails {
                     & 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE' "$OutputFile"
                 }
 
-             }
+            }
             Default {}
         }
+    }
+}
+
+function Get-UnallocatedStorageLUNS {
+    # NOTE: In Developement
+    [CmdletBinding()]
+    param (
+
+    )
+
+    begin {
+
+
+    }
+
+    process {
+        # Specify the cluster name
+        # $clusterName = 'YourClusterName'
+
+        # Get the cluster object
+        # $cluster = Get-Cluster -Name $clusterName
+        $clusters = Get-Cluster
+
+
+        # if ($null -eq $cluster) {
+        #     Write-Host 'Cluster not found!' -ForegroundColor Red
+        #     Disconnect-VIServer -Confirm:$false
+        #     return
+        # }
+
+
+        # Get the hosts in the cluster
+
+        $hosts = foreach ( $cluster in $clusters ) {
+            Get-Cluster -Name $cluster | Get-VMHost
+        }
+
+
+        # Initialize an array to store unused storage information
+        $unusedStorageDevices = @()
+
+        foreach ($host in $hosts) {
+            # Get all storage devices visible to the host
+            $storageDevices = Get-ScsiLun -VmHost $host -LunType 'disk'
+
+            # Get all storage devices currently used by datastores
+            $datastoreDevices = Get-Datastore -VMHost $host |
+                Get-ScsiLun -VmHost $host -LunType 'disk' |
+                Select-Object CanonicalName
+
+            # Filter unused storage devices
+            foreach ($device in $storageDevices) {
+                if ($datastoreDevices -notcontains $device.CanonicalName) {
+                    $unusedStorageDevices += [PSCustomObject]@{
+                        HostName   = $host.Name
+                        DeviceName = $device.CanonicalName
+                        CapacityGB = [math]::Round($device.CapacityMB / 1024, 2)
+                        Vendor     = $device.Vendor
+                    }
+                }
+            }
+        }
+
+        # Display unused storage devices
+        if ($unusedStorageDevices.Count -eq 0) {
+            Write-Host 'No unused storage devices found in the cluster.' -ForegroundColor Green
+        } else {
+            $unusedStorageDevices | Format-Table -AutoSize
+        }
+
+    }
+
+    end {
+
     }
 }
