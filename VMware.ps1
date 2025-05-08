@@ -114,7 +114,7 @@ function Connect-vCenters {
 
 }
 
-function Get-VMDetails {
+function Get-vmDetails {
 
     # TODO: Add more detailed help
 
@@ -179,11 +179,12 @@ function Get-VMDetails {
     }
 
     end {
+        $vmDetails = $vmDetails | Sort-Object -Property Name
         return $vmDetails
     }
 }
 
-function Get-VMWSCSIControllers {
+function Get-vmwSCSIControllers {
 
     # TODO: Add more detailed help
 
@@ -199,7 +200,7 @@ function Get-VMWSCSIControllers {
     )
 
     begin {
-        $SCSIControllers = @()
+        $vmwScsiControllers = @()
     }
 
     process {
@@ -223,16 +224,18 @@ function Get-VMWSCSIControllers {
             UnitNumber,
             Key
         }
-        $SCSIControllers += $result | Sort-Object -Property VM, Key, Name, UnitNumber
+        $vmwScsiControllers += $result
     }
 
     end {
-        Return $SCSIControllers
+        $vmwScsiControllers += $vmwScsiControllers | Sort-Object -Property VM, Key, Name, UnitNumber
+
+        Return $vmwScsiControllers
     }
 
 }
 
-function Get-VMDisksInfo {
+function Get-vmDisksInfo {
 
     # TODO: Add more detailed help
 
@@ -252,7 +255,7 @@ function Get-VMDisksInfo {
     )
 
     begin {
-        $VMDisksInfo = @()
+        $vmDisksInfo = @()
     }
 
     process {
@@ -288,17 +291,18 @@ function Get-VMDisksInfo {
             Persistence,
             Filename,
             @{ N = 'Key'; E = { $_.ExtensionData.Key } } | Sort-Object -Property VM, Key
-            $VMDisksInfo += $result
+            $vmDisksInfo += $result
         }
 
     }
 
     end {
-        Return $VMDisksInfo
+
+        Return $vmDisksInfo
     }
 }
 
-function Get-VMDisksDetailed {
+function Get-vmDisksDetailed {
 
     # TODO: Add more detailed help
 
@@ -318,7 +322,7 @@ function Get-VMDisksDetailed {
     )
 
     begin {
-        $VMDisksDetailed = @()
+        $vmDisksDetailed = @()
     }
 
     process {
@@ -369,16 +373,16 @@ function Get-VMDisksDetailed {
                     $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).ExtensionData.Info.Vmfs.Extent.Diskname
                 }
             }
-            $VMDisksDetailed += $result
+            $vmDisksDetailed += $result
         }
     }
 
     end {
-        Return $VMDisksDetailed
+        Return $vmDisksDetailed
     }
 }
 
-function Get-VMNICsInfo {
+function Get-VmNicsInfo {
 
     # TODO: Add more detailed help
 
@@ -411,8 +415,7 @@ function Get-VMNICsInfo {
             }
             $nics = $vm | Get-NetworkAdapter
             foreach ($nic in $nics ) {
-                $result = $nic | Select-Object -Property @{ N = 'VM Name'; E = { ( Get-VM -Id $nic.ParentID ).Name } },
-                Name,
+                $result = $nic | Select-Object -Property @{ N = 'Name'; E = { ( Get-VM -Id $nic.ParentID ).Name } },
                 @{ N = 'NIC Name'  ; E = { $_.Name } },
                 ConnectionState,
                 @{ N = 'NIC Type'  ; E = { $_.Type } },
@@ -426,12 +429,13 @@ function Get-VMNICsInfo {
     }
 
     end {
+        $vmNICsInfo = $vmNICsInfo | Sort-Object -Property Name, 'NIC Name'
         Return $vmNICsInfo
     }
 }
 
 
-function Export-VMDetails {
+function Export-VmDetails {
 
     # TODO: Add more detailed help
 
@@ -460,22 +464,22 @@ function Export-VMDetails {
 
     process {
 
-        $VMDetails = Get-VMDetails -vms $vms
-        $VMDisksDetailed = Get-VMDisksDetailed -vms $vms
-        $VMNICsInfo = Get-VMNICsInfo -vms $vms
+        $VmDetails = Get-VmDetails -vms $vms
+        $vmDisksDetailed = Get-vmDisksDetailed -vms $vms
+        $VmNicsInfo = Get-VmNicsInfo -vms $vms
 
         if ( Test-Path -Path $OutputFile ) { Remove-Item -Path $OutputFile -Force }
 
-        if ( $VMDetails) {
+        if ( $VmDetails) {
             $WorkSheetName = 'VM Details'
             $TableName = 'VM_Details'
-            $VMDetails | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
+            $VmDetails | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
         }
 
-        if ( $VMDisksDetailed ) {
+        if ( $vmDisksDetailed ) {
             $WorkSheetName = 'VM Disks Detailed'
             $TableName = 'VM_Disks_Detailed'
-            $VMDisksDetailed | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
+            $vmDisksDetailed | Export-Excel -Path $OutputFile -WorksheetName $WorkSheetName -TableName $TableName -AutoSize
         }
 
         if ( $vmNICsInfo) {
