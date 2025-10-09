@@ -162,6 +162,12 @@ function Get-vmDetails {
             NumCpu,
             CoresPerSocket,
             @{ N = 'RAMGiB'  ; E = { $_.MemoryGB } },
+            @{ N = 'Type'; E= { if ( $_.ExtensionData.Config.ManagedBy -ne $null ) { 
+                $_.ExtensionData.Config.ManagedBy.ExtensionKey 
+                } 
+                else { "VirtualMachine" }
+                }
+            },
             @{ N = 'VMwareCluster'  ; E = { $_.VMhost.Parent.Name } },
             @{ N = 'vCenter' ; E = { $($_.vmhost.parent.ExtensionData.Client.ServiceUrl) -replace '/sdk', '' } },
             @{ N = 'ProvisionedSpaceGiB' ; E = { [math]::Round( $_.ProvisionedSpaceGB, 0 ) } },
