@@ -152,29 +152,30 @@ function Get-vmDetails {
 
 
             $result = $vm | Select-Object -Property Name,
-            PowerState,
-            @{ N = 'Folder'; E = {
+            @{ N = 'vCenter' ; E = { $($_.vmhost.parent.ExtensionData.Client.ServiceUrl) -replace '/sdk', '' } },
+            @{ N = 'VMwareCluster'  ; E = { $_.VMhost.Parent.Name } },
+                        @{ N = 'Folder'; E = {
                     if ( $_.Folder.Parent.Type -eq 'VM' ) {
                         "$($_.Folder.Parent.Name)\$($_.Folder.Name)"
                     } else { ".\$($_.Folder.Name)" }
                 }
             },
+            PowerState,
+            @{ N = 'HostName' ; E = { $_.Guest.ExtensionData.HostName } },
+            @{ N = 'GuestPrimaryIP' ; E = { $_.ExtensionData.Guest.IPAddress } },
+            @{ N = 'GuestOSFullName' ; E = { $_.ExtensionData.Guest.OSFullName } },
+            @{ N = 'LogicalCPU' ; E = { ( ($_.NumCpu) * ($_.CoresPerSocket) )  } },
             NumCpu,
             CoresPerSocket,
             @{ N = 'RAMGiB'  ; E = { $_.MemoryGB } },
+            @{ N = 'ProvisionedSpaceGiB' ; E = { [math]::Round( $_.ProvisionedSpaceGB, 0 ) } },
+            @{ N = 'UsedSpaceGiB' ; E = { [math]::Round( $_.UsedSpaceGB , 0 ) } },
             @{ N = 'Type'; E= { if ( $_.ExtensionData.Config.ManagedBy -ne $null ) { 
                 $_.ExtensionData.Config.ManagedBy.ExtensionKey 
                 } 
                 else { "VirtualMachine" }
                 }
             },
-            @{ N = 'VMwareCluster'  ; E = { $_.VMhost.Parent.Name } },
-            @{ N = 'vCenter' ; E = { $($_.vmhost.parent.ExtensionData.Client.ServiceUrl) -replace '/sdk', '' } },
-            @{ N = 'ProvisionedSpaceGiB' ; E = { [math]::Round( $_.ProvisionedSpaceGB, 0 ) } },
-            @{ N = 'UsedSpaceGiB' ; E = { [math]::Round( $_.UsedSpaceGB , 0 ) } },
-            @{ N = 'GuestOSFullName' ; E = { $_.ExtensionData.Guest.OSFullName } },
-            @{ N = 'HostName' ; E = { $_.Guest.ExtensionData.HostName } },
-            @{ N = 'GuestPrimaryIP' ; E = { $_.ExtensionData.Guest.IPAddress } },
             @{ N = 'GuestToolsStatus' ; E = { $_.ExtensionData.Guest.ToolsStatus } },
             @{ N = 'GuestToolsVersion' ; E = { $_.ExtensionData.Guest.ToolsVersion } },
             @{ N = 'GuestToolsInstallType' ; E = { $_.ExtensionData.Guest.ToolsInstallType } },
