@@ -1,7 +1,29 @@
 function Disconnect-vCenters {
+    <#
+    .SYNOPSIS
+        Disconnects from all connected vCenter servers
 
-    # TODO: Add more detailed help
+    .DESCRIPTION
+        Disconnects from all currently connected vCenter servers using Disconnect-VIServer.
+        Reports the number of vCenters disconnected.
 
+    .PARAMETER vCenters
+        Optional list of specific vCenters to disconnect from
+
+    .EXAMPLE
+        Disconnect-vCenters
+
+        Disconnects from all connected vCenters
+
+    .NOTES
+        NAME:       Disconnect-vCenters
+        AUTHOR:     Marc Mitsialis
+        EMAIL:      marc.mitsialis@gmail.com
+        LASTEDIT:   2024-12-06
+        VERSION:    1.0.0
+        CHANGELOG:
+            1.0.0 - Initial release with standardised coding practise.
+    #>
     [CmdletBinding()]
     param (
         # List of vCenters to disconnect
@@ -24,9 +46,37 @@ function Disconnect-vCenters {
 }
 
 function Connect-vCenters {
+    <#
+    .SYNOPSIS
+        Connects to multiple vCenter servers
 
-    # TODO: Add more detailed help
+    .DESCRIPTION
+        Establishes connections to a list of vCenter servers using provided credentials.
+        Can run in quiet mode or display progress information.
 
+    .PARAMETER vCenterList
+        Array of vCenter server names to connect to
+
+    .PARAMETER MyAdminCredential
+        PSCredential object for vCenter authentication
+
+    .PARAMETER runQuiet
+        Switch to suppress progress output
+
+    .EXAMPLE
+        Connect-vCenters -vCenterList @("vcenter1.domain.com","vcenter2.domain.com") -MyAdminCredential $cred
+
+        Connects to multiple vCenters with specified credentials
+
+    .NOTES
+        NAME:       Connect-vCenters
+        AUTHOR:     Marc Mitsialis
+        EMAIL:      marc.mitsialis@gmail.com
+        LASTEDIT:   2024-12-06
+        VERSION:    1.0.0
+        CHANGELOG:
+            1.0.0 - Initial release with standardised coding practise.
+    #>
     [CmdletBinding()]
     param (
         # Collection of vCenters
@@ -115,9 +165,34 @@ function Connect-vCenters {
 }
 
 function Get-vmDetails {
+    <#
+    .SYNOPSIS
+        Retrieves detailed information about VMware virtual machines
 
-    # TODO: Add more detailed help
+    .DESCRIPTION
+        Collects comprehensive VM configuration details including hardware, network,
+        storage, and guest OS information from specified virtual machines.
 
+    .PARAMETER vms
+        Array of VM objects to retrieve details from
+
+    .PARAMETER runQuiet
+        Switch to suppress progress output
+
+    .EXAMPLE
+        Get-VM | Get-vmDetails
+
+        Retrieves detailed information for all VMs
+
+    .NOTES
+        NAME:       Get-vmDetails
+        AUTHOR:     Marc Mitsialis
+        EMAIL:      marc.mitsialis@gmail.com
+        LASTEDIT:   2024-12-06
+        VERSION:    1.0.0
+        CHANGELOG:
+            1.0.0 - Initial release with standardised coding practise.
+    #>
     [CmdletBinding()]
     param (
         # Input list of VMs
@@ -192,9 +267,39 @@ function Get-vmDetails {
 }
 
 function Get-vmwSCSIControllers {
+    <#
+    .SYNOPSIS
+        Retrieves SCSI controller information from VMware virtual machines
 
-    # TODO: Add more detailed help
+    .DESCRIPTION
+        Collects detailed SCSI controller configuration from one or more VMware VMs,
+        including controller type, bus number, and attached devices.
 
+    .PARAMETER vms
+        Array of VM objects to query for SCSI controller information
+
+    .PARAMETER runQuiet
+        Suppresses progress output when specified
+
+    .EXAMPLE
+        Get-VM "Server01" | Get-vmwSCSIControllers
+
+        Retrieves SCSI controller information for Server01
+
+    .EXAMPLE
+        Get-VM | Get-vmwSCSIControllers -runQuiet
+
+        Retrieves SCSI controller information for all VMs without progress output
+
+    .NOTES
+        NAME:       Get-vmwSCSIControllers
+        AUTHOR:     Marc Mitsialis
+        EMAIL:      marc.mitsialis@gmail.com
+        LASTEDIT:   2024-12-06
+        VERSION:    1.0.0
+        CHANGELOG:
+            1.0.0 - Initial release with standardised coding practise.
+    #>
     [CmdletBinding()]
     param (
         # Input list of VMs
@@ -243,8 +348,39 @@ function Get-vmwSCSIControllers {
 }
 
 function Get-vmDisksInfo {
+    <#
+    .SYNOPSIS
+        Retrieves disk information from VMware virtual machines
 
-    # TODO: Add more detailed help
+    .DESCRIPTION
+        Collects comprehensive disk configuration details from one or more VMware VMs,
+        including disk type, capacity, provisioning, and multiwriter settings.
+
+    .PARAMETER vms
+        Array of VM objects to query for disk information
+
+    .PARAMETER runQuiet
+        Suppresses progress output when specified
+
+    .EXAMPLE
+        Get-VM "Server01" | Get-vmDisksInfo
+
+        Retrieves disk information for Server01
+
+    .EXAMPLE
+        Get-VM | Get-vmDisksInfo -runQuiet
+
+        Retrieves disk information for all VMs without progress output
+
+    .NOTES
+        NAME:       Get-vmDisksInfo
+        AUTHOR:     Marc Mitsialis
+        EMAIL:      marc.mitsialis@gmail.com
+        LASTEDIT:   2024-12-06
+        VERSION:    1.0.0
+        CHANGELOG:
+            1.0.0 - Initial release with standardised coding practise.
+    #>
 
     # NOTE # [PowerCLI Script to list VMs not specifically set to Thick Eager Zeroed](https://www.thelowercasew.com/powercli-script-to-list-vms-not-specifically-set-to-thick-eager-zeroed)
     # NOTE # [Useful PowerCLI cmdlets for managing hard disks | TechTarget](https://www.techtarget.com/searchvmware/tip/Useful-PowerCLI-cmdlets-for-managing-hard-disks)
@@ -310,8 +446,39 @@ function Get-vmDisksInfo {
 }
 
 function Get-vmDisksDetailed {
+    <#
+    .SYNOPSIS
+        Retrieves detailed disk information from VMware virtual machines
 
-    # TODO: Add more detailed help
+    .DESCRIPTION
+        Collects comprehensive and detailed disk configuration from one or more VMware VMs,
+        including extended disk properties, SCSI addressing, and low-level configuration details.
+
+    .PARAMETER vms
+        Array of VM objects to query for detailed disk information
+
+    .PARAMETER runQuiet
+        Suppresses progress output when specified
+
+    .EXAMPLE
+        Get-VM "Server01" | Get-vmDisksDetailed
+
+        Retrieves detailed disk information for Server01
+
+    .EXAMPLE
+        Get-VM | Get-vmDisksDetailed -runQuiet
+
+        Retrieves detailed disk information for all VMs without progress output
+
+    .NOTES
+        NAME:       Get-vmDisksDetailed
+        AUTHOR:     Marc Mitsialis
+        EMAIL:      marc.mitsialis@gmail.com
+        LASTEDIT:   2024-12-06
+        VERSION:    1.0.0
+        CHANGELOG:
+            1.0.0 - Initial release with standardised coding practise.
+    #>
 
     # NOTE # [PowerCLI Script to list VMs not specifically set to Thick Eager Zeroed](https://www.thelowercasew.com/powercli-script-to-list-vms-not-specifically-set-to-thick-eager-zeroed)
     # NOTE # [Useful PowerCLI cmdlets for managing hard disks | TechTarget](https://www.techtarget.com/searchvmware/tip/Useful-PowerCLI-cmdlets-for-managing-hard-disks)
@@ -390,9 +557,39 @@ function Get-vmDisksDetailed {
 }
 
 function Get-VmNicsInfo {
+    <#
+    .SYNOPSIS
+        Retrieves network adapter information from VMware virtual machines
 
-    # TODO: Add more detailed help
+    .DESCRIPTION
+        Collects detailed network adapter configuration from one or more VMware VMs,
+        including adapter type, connection state, network assignments, and MAC addresses.
 
+    .PARAMETER vms
+        Array of VM objects to query for network adapter information
+
+    .PARAMETER runQuiet
+        Suppresses progress output when specified
+
+    .EXAMPLE
+        Get-VM "Server01" | Get-VmNicsInfo
+
+        Retrieves network adapter information for Server01
+
+    .EXAMPLE
+        Get-VM | Get-VmNicsInfo -runQuiet
+
+        Retrieves network adapter information for all VMs without progress output
+
+    .NOTES
+        NAME:       Get-VmNicsInfo
+        AUTHOR:     Marc Mitsialis
+        EMAIL:      marc.mitsialis@gmail.com
+        LASTEDIT:   2024-12-06
+        VERSION:    1.0.0
+        CHANGELOG:
+            1.0.0 - Initial release with standardised coding practise.
+    #>
     [CmdletBinding()]
     param (
         # Input list of VMs
@@ -443,9 +640,43 @@ function Get-VmNicsInfo {
 
 
 function Export-VmDetails {
+    <#
+    .SYNOPSIS
+        Exports VMware virtual machine details to Excel file
 
-    # TODO: Add more detailed help
+    .DESCRIPTION
+        Collects comprehensive VM information and exports to an Excel workbook with
+        separate worksheets for VM details, disks, NICs, and SCSI controllers.
+        Requires the ImportExcel PowerShell module.
 
+    .PARAMETER vms
+        Array of VM objects to export details for
+
+    .PARAMETER OutputFile
+        Full path to the output Excel file
+
+    .PARAMETER ShowInfo
+        Opens the exported Excel file after creation
+
+    .EXAMPLE
+        Get-VM "Server01" | Export-VmDetails -OutputFile "C:\Reports\Server01.xlsx"
+
+        Exports Server01 details to Excel file
+
+    .EXAMPLE
+        Get-VM | Export-VmDetails -OutputFile "C:\Reports\AllVMs.xlsx" -ShowInfo
+
+        Exports all VM details to Excel and opens the file
+
+    .NOTES
+        NAME:       Export-VmDetails
+        AUTHOR:     Marc Mitsialis
+        EMAIL:      marc.mitsialis@gmail.com
+        LASTEDIT:   2024-12-06
+        VERSION:    1.0.0
+        CHANGELOG:
+            1.0.0 - Initial release with standardised coding practise.
+    #>
     [CmdletBinding()]
     param (
         # Input list of VMs
@@ -512,6 +743,28 @@ function Export-VmDetails {
 }
 
 function Get-UnallocatedStorageLUNS {
+    <#
+    .SYNOPSIS
+        Retrieves unallocated storage LUNs from VMware hosts
+
+    .DESCRIPTION
+        Identifies storage LUNs that are visible to VMware hosts but not yet
+        allocated to datastores. Useful for discovering available storage capacity.
+
+    .EXAMPLE
+        Get-UnallocatedStorageLUNS
+
+        Retrieves all unallocated storage LUNs from connected hosts
+
+    .NOTES
+        NAME:       Get-UnallocatedStorageLUNS
+        AUTHOR:     Marc Mitsialis
+        EMAIL:      marc.mitsialis@gmail.com
+        LASTEDIT:   2024-12-06
+        VERSION:    0.9.0
+        CHANGELOG:
+            0.9.0 - Initial release with standardised coding practise.
+    #>
     # NOTE: In Developement
     [CmdletBinding()]
     param (
