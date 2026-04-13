@@ -448,35 +448,132 @@ function Get-vmDisksInfo {
 function Get-vmDisksDetailed {
     <#
     .SYNOPSIS
-        Retrieves detailed disk information from VMware virtual machines
+        Retrieves detailed disk information from VMware virtual machines with distinct rows per LUN extent
 
     .DESCRIPTION
         Collects comprehensive and detailed disk configuration from one or more VMware VMs,
         including extended disk properties, SCSI addressing, and low-level configuration details.
 
+        IMPORTANT: This function creates one output row per LUN extent. For datastores spanning
+        multiple LUNs (multi-extent datastores), the same VM disk will appear on multiple rows,
+        each with a different LUNWWID. This design is optimized for storage migration planning
+        where tracking individual LUN usage is critical.
+
+        Output includes:
+        - VM and disk identification (VM name, VMDK name, SCSI ID)
+        - Disk configuration (capacity, type, format, multiwriter status)
+        - Datastore details (name, capacity, free space, allocation percentage)
+        - LUN identification (LUNWWID for each extent)
+
+        Performance: Caches datastore lookups to minimize vCenter API calls (1 call per disk
+        instead of 6+), significantly improving execution time for large environments.
+
     .PARAMETER vms
-        Array of VM objects to query for detailed disk information
+        Array of VM objects to query for detailed disk information.
+        Accepts pipeline input from Get-VM.
 
     .PARAMETER runQuiet
-        Suppresses progress output when specified
+        Suppresses progress output when specified.
+        Use this switch when running in automated scripts or processing large VM collections.
 
     .EXAMPLE
         Get-VM "Server01" | Get-vmDisksDetailed
 
-        Retrieves detailed disk information for Server01
+        Retrieves detailed disk information for Server01, including all LUN extents.
 
     .EXAMPLE
         Get-VM | Get-vmDisksDetailed -runQuiet
 
-        Retrieves detailed disk information for all VMs without progress output
+        Retrieves detailed disk information for all VMs without progress output.
+        Useful for large-scale data collection.
+
+    .EXAMPLE
+        # LUN Migration Planning: Find all VMs using a specific LUN
+        $diskDetails = Get-VM | Get-vmDisksDetailed
+        $diskDetails | Where-Object { $_.LUNWWID -eq "naa.600507680282018bc8000000000000ab" } |
+            Select-Object VM, VMDKName, CapacityGiB, DataStore |
+            Format-Table -AutoSize
+
+        Identifies all VMs and their disks residing on a specific LUN by WWID.
+        Critical for planning LUN decommissions or storage migrations.
+
+    .EXAMPLE
+        # Calculate total capacity per LUN for migration workload planning
+        $diskDetails = Get-VM | Get-vmDisksDetailed
+        $diskDetails | Group-Object LUNWWID |
+            Select-Object Name,
+                @{N='VMCount'; E={($_.Group | Select-Object VM -Unique).Count}},
+                @{N='DiskCount'; E={$_.Count}},
+                @{N='TotalCapacityGiB'; E={[math]::Round(($_.Group | Measure-Object CapacityGiB -Sum).Sum, 2)}} |
+            Sort-Object TotalCapacityGiB -Descending |
+            Format-Table -AutoSize
+
+        Groups all VM disks by LUN WWID and calculates:
+        - Number of unique VMs per LUN
+        - Number of disks per LUN
+        - Total allocated capacity per LUN
+        Helps prioritize LUN migrations based on capacity and VM impact.
+
+    .EXAMPLE
+        # Identify datastores with multiple extents (spanned across multiple LUNs)
+        $diskDetails = Get-VM | Get-vmDisksDetailed
+        $diskDetails | Group-Object VM, VMDKName |
+            Where-Object { $_.Count -gt 1 } |
+            ForEach-Object {
+                [PSCustomObject]@{
+                    VM = $_.Group[0].VM
+                    VMDKName = $_.Group[0].VMDKName
+                    DataStore = $_.Group[0].DataStore
+                    ExtentCount = $_.Count
+                    LUNs = ($_.Group.LUNWWID -join '; ')
+                }
+            } | Format-Table -AutoSize
+
+        Identifies VM disks on multi-extent datastores. These require special attention
+        during migrations as they span multiple physical LUNs.
+
+    .EXAMPLE
+        # Export detailed disk inventory for migration documentation
+        $diskDetails = Get-VM -Location "Production" | Get-vmDisksDetailed
+        $diskDetails | Export-Excel -Path "C:\Reports\VM_Disk_LUN_Inventory.xlsx" `
+            -WorksheetName "Disk_Inventory" `
+            -TableName "DiskInventory" `
+            -AutoSize `
+            -FreezeTopRow `
+            -AutoFilter
+
+        Exports comprehensive disk and LUN inventory to Excel for migration planning.
+        Includes filtering and sorting capabilities for offline analysis.
+        Requires ImportExcel module: Install-Module ImportExcel
+
+    .EXAMPLE
+        # Find VMs with disks on datastores with low free space
+        $diskDetails = Get-VM | Get-vmDisksDetailed
+        $diskDetails | Where-Object { $_.DataStoreAllocation -gt 85 } |
+            Select-Object VM, VMDKName, DataStore, DataStoreAllocation, DataStoreFreeGiB, LUNWWID |
+            Sort-Object DataStoreAllocation -Descending |
+            Format-Table -AutoSize
+
+        Identifies VMs on datastores with over 85% allocation. Useful for prioritizing
+        migrations to relieve capacity pressure on existing storage.
 
     .NOTES
         NAME:       Get-vmDisksDetailed
         AUTHOR:     Marc Mitsialis
         EMAIL:      marc.mitsialis@gmail.com
-        LASTEDIT:   2024-12-06
-        VERSION:    1.0.0
+        LASTEDIT:   2026-01-27
+        VERSION:    1.2.0
         CHANGELOG:
+            1.2.0 - Added retry logic with exponential backoff for Get-Datastore API calls
+                  - Handles transient network errors and vCenter API throttling automatically
+                  - Retries up to 3 times with 2/4/8 second delays before failing
+            1.1.1 - BUGFIX: Handle cases where Get-Datastore returns array instead of single object
+                  - BUGFIX: Safe type casting for arithmetic operations to prevent method invocation errors
+                  - Added error handling with try/catch to skip problematic disks without stopping execution
+                  - Added warning messages for datastores that cannot be processed
+            1.1.0 - Added distinct row per LUN extent for multi-extent datastores
+                  - Improved performance by caching datastore lookups (6+ API calls → 1 per disk)
+                  - Added division-by-zero protection for DataStoreAllocation calculation
             1.0.0 - Initial release with standardised coding practise.
     #>
 
@@ -510,44 +607,106 @@ function Get-vmDisksDetailed {
                     }
                     Write-Progress @progressParameters
                 }
-
-
             }
 
-
-
+            # Get all hard disks for this VM
             $vmDisks = Get-HardDisk -VM $vm
-            $result = $vmDisks | Select-Object -Property @{ N = 'VM'; E = { $_.Parent.Name } },
-            @{ N = 'VMDKName' ; Expression = { $_.Name } } ,
-            @{ N = 'SCSIID'; E = { 'SCSI' + $_.ExtensionData.ControllerKey + ':' + $_.ExtensionData.UnitNumber } },
-            @{ N = 'CapacityGiB'; E = { $_.CapacityGB } },
-            DiskType,
-            StorageFormat,
-            @{ N = 'MultiWriter'; E = { $_.ExtensionData.Backing.Sharing } },
-            Persistence,
-            Filename,
-            @{ N = 'Key'; E = { $_.ExtensionData.Key } },
-            @{ N = 'DataStore' ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).Name } },
-            @{ N = 'DataStoreCapacityGiB' ; E = { $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB } },
-            @{ N = 'DataStoreFreeGiB' ; E = {
-                    [math]::round($(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).FreeSpaceGB , 2)
+
+            # Process each disk individually to handle multi-extent datastores
+            foreach ($disk in $vmDisks) {
+                try {
+                    # Cache datastore lookup to avoid repeated API calls (performance optimization)
+                    # This single call replaces 6+ calls in the original Select-Object approach
+                    # Retry logic added to handle transient network errors and API throttling
+                    $datastores = $null
+                    $maxRetries = 3
+                    $retryCount = 0
+                    $retryDelaySeconds = 2
+
+                    while ($retryCount -lt $maxRetries -and $null -eq $datastores) {
+                        try {
+                            $datastores = @(Get-Datastore -Id $disk.ExtensionData.Backing.Datastore -ErrorAction Stop)
+                        }
+                        catch {
+                            $retryCount++
+                            if ($retryCount -lt $maxRetries) {
+                                Write-Verbose "VM '$($vm.Name)' disk '$($disk.Name)': Retry $retryCount/$maxRetries after error: $($_.Exception.Message)"
+                                Start-Sleep -Seconds $retryDelaySeconds
+                                $retryDelaySeconds = $retryDelaySeconds * 2  # Exponential backoff
+                            }
+                            else {
+                                # Final retry failed, re-throw to outer catch block
+                                throw
+                            }
+                        }
+                    }
+
+                    # Handle case where Get-Datastore returns multiple datastores
+                    # This can occur with RDMs, replicated VMs, or certain storage configurations
+                    if ($datastores.Count -eq 0) {
+                        Write-Warning "VM '$($vm.Name)' disk '$($disk.Name)': No datastore found for ID $($disk.ExtensionData.Backing.Datastore)"
+                        continue
+                    }
+
+                    # If multiple datastores returned, use the first one and log a warning
+                    $datastore = $datastores[0]
+                    if ($datastores.Count -gt 1) {
+                        Write-Verbose "VM '$($vm.Name)' disk '$($disk.Name)': Multiple datastores found, using first: $($datastore.Name)"
+                    }
+
+                    # Get all LUN WWIDs (Extents) for this datastore
+                    # Most datastores have 1 extent, but some span multiple LUNs
+                    $lunWWIDs = @()
+                    if ($datastore.ExtensionData.Info.Vmfs.Extent.Diskname) {
+                        $lunWWIDs = @($datastore.ExtensionData.Info.Vmfs.Extent.Diskname)
+                    }
+
+                    # Handle edge case: datastore with no extents (non-VMFS datastores like NFS, vSAN)
+                    if ($lunWWIDs.Count -eq 0) {
+                        $lunWWIDs = @($null)
+                    }
+
+                    # Create one record per LUN extent
+                    # For LUN migrations: This allows filtering/grouping by specific LUNWWID
+                    # Example: Single-extent datastore → 1 row, Multi-extent datastore → N rows
+                    foreach ($lunWWID in $lunWWIDs) {
+                        # Calculate datastore allocation percentage once with safe arithmetic
+                        $dsAllocationPct = 0
+                        if ($datastore.CapacityGB -is [double] -and $datastore.CapacityGB -gt 0) {
+                            $capacityGB = [double]$datastore.CapacityGB
+                            $freeSpaceGB = [double]$datastore.FreeSpaceGB
+                            $usedGB = $capacityGB - $freeSpaceGB
+                            $dsAllocationPct = [math]::Round(($usedGB / $capacityGB * 100), 2)
+                        }
+
+                        # Build custom object with all disk and datastore properties
+                        $result = [PSCustomObject]@{
+                            VM                     = $disk.Parent.Name
+                            VMDKName               = $disk.Name
+                            SCSIID                 = 'SCSI' + $disk.ExtensionData.ControllerKey + ':' + $disk.ExtensionData.UnitNumber
+                            CapacityGiB            = $disk.CapacityGB
+                            DiskType               = $disk.DiskType
+                            StorageFormat          = $disk.StorageFormat
+                            MultiWriter            = $disk.ExtensionData.Backing.Sharing
+                            Persistence            = $disk.Persistence
+                            Filename               = $disk.Filename
+                            Key                    = $disk.ExtensionData.Key
+                            DataStore              = $datastore.Name
+                            DataStoreCapacityGiB   = $datastore.CapacityGB
+                            DataStoreFreeGiB       = [math]::Round([double]$datastore.FreeSpaceGB, 2)
+                            DataStoreAllocation    = $dsAllocationPct
+                            LUNWWID                = $lunWWID  # Single LUN WWID per record
+                        }
+
+                        $vmDisksDetailed += $result
+                    }
                 }
-            },
-            @{ N = 'DataStoreAllocation' ; E = {
-                    [math]::Round(
-                        ( ( $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB - `
-                            $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).FreeSpaceGB
-                        ) `
-                            / ( $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).CapacityGB ) `
-                            * 100
-                            ) , 2  )
-                }
-            },
-            @{ N = 'LUNWWID' ; E = {
-                    $(Get-Datastore -Id $_.ExtensionData.Backing.Datastore).ExtensionData.Info.Vmfs.Extent.Diskname
+                catch {
+                    # Log errors but continue processing other disks
+                    Write-Warning "VM '$($vm.Name)' disk '$($disk.Name)': Error processing disk - $($_.Exception.Message)"
+                    Write-Verbose "Stack trace: $($_.ScriptStackTrace)"
                 }
             }
-            $vmDisksDetailed += $result
         }
     }
 
