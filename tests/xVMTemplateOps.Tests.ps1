@@ -14,8 +14,9 @@ Describe 'xVMTemplateOps Module Structure' {
         $exported = Get-Command -Module xVMTemplateOps | Select-Object -ExpandProperty Name
         $manifest.ExportedFunctions.Keys | ForEach-Object { $exported | Should -Contain $_ }
     }
-    It 'Public directory has VMware.ps1' {
+    It 'Public directory has all category files' {
         $public = Join-Path $PSScriptRoot '..' 'Public'
-        Join-Path $public 'VMware.ps1' | Should -Exist
+        @('Connection.ps1', 'Inventory.ps1', 'ContentLibrary.ps1', 'OVA.ps1', 'Orchestrators.ps1') |
+            ForEach-Object { Join-Path $public $_ | Should -Exist }
     }
 }
