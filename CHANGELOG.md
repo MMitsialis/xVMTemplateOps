@@ -22,5 +22,4 @@ All notable changes to xVMTemplateOps are documented here.
 
 ### Notes
 - Requires VMware.VimAutomation.Core (12.0+) and VMware.VimAutomation.Cis.Core (12.0+).
-- Functions follow CLAUDE.MD standards with per-function semantic versioning and comprehensive help.
-- Email normalization in git history: Mixed-case emails (Marc.Mitsialis@GMail.Com) normalized to lowercase (marc.mitsialis@gmail.com).
+- Functions follow semantic versioning standards with per-function version tracking and comprehensive help.
