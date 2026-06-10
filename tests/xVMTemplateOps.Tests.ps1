@@ -1,0 +1,21 @@
+#Requires -Module Pester
+
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '..' 'xVMTemplateOps.psd1') -Force -ErrorAction Stop
+}
+
+Describe 'xVMTemplateOps Module Structure' {
+    It 'Module manifest is valid' {
+        Test-ModuleManifest (Join-Path $PSScriptRoot '..' 'xVMTemplateOps.psd1') |
+            Should -Not -BeNullOrEmpty
+    }
+    It 'All FunctionsToExport are present' {
+        $manifest = Test-ModuleManifest (Join-Path $PSScriptRoot '..' 'xVMTemplateOps.psd1')
+        $exported = Get-Command -Module xVMTemplateOps | Select-Object -ExpandProperty Name
+        $manifest.ExportedFunctions.Keys | ForEach-Object { $exported | Should -Contain $_ }
+    }
+    It 'Public directory has VMware.ps1' {
+        $public = Join-Path $PSScriptRoot '..' 'Public'
+        Join-Path $public 'VMware.ps1' | Should -Exist
+    }
+}

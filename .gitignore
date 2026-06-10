@@ -1,0 +1,5 @@
+TestResults/
+*.nupkg
+.claude/settings.local.json
+Thumbs.db
+desktop.ini
